@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ayo Membaca</title>
+<style>
+  :root{
+    --bg1:#1b3a6b; --bg2:#2b5aa8;
+    --card:#ffffff; --ink:#22304a;
+    --focus:#ffd23f; --ok:#3ccf6e; --bad:#ff6b6b;
+    --c1:#ff8a5b; --c2:#4fc3f7; --c3:#8bd450; --c4:#c792ea;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:"Trebuchet MS","Comic Sans MS",Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 20% 10%,var(--bg2),var(--bg1) 70%);
+    color:#fff; user-select:none; -webkit-tap-highlight-color:transparent;
+  }
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;padding:3vh 4vw}
+  .screen.active{display:flex}
+  header{display:flex;align-items:center;gap:2vw;min-height:11vh}
+  header h1{font-size:6vh;letter-spacing:.05em;text-shadow:0 .5vh 0 rgba(0,0,0,.25)}
+  .stars{margin-left:auto;font-size:4.5vh;background:rgba(255,255,255,.15);padding:1vh 2vw;border-radius:5vh}
+  .btn,.tile{
+    border:none;cursor:pointer;color:var(--ink);background:var(--card);
+    border-radius:3vh;font-family:inherit;font-weight:bold;
+    box-shadow:0 1vh 0 rgba(0,0,0,.25);
+    transition:transform .12s, box-shadow .12s, outline-color .12s;
+    outline:1vh solid transparent; outline-offset:.6vh;
+  }
+  .btn{font-size:3.6vh;padding:1.6vh 3vw}
+  .focused{outline-color:var(--focus)!important;transform:scale(1.08);box-shadow:0 1.4vh 0 rgba(0,0,0,.3)}
+  .back{background:#ffe9a8}
+
+  /* Beranda */
+  .menu{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:3vw;align-items:center}
+  .menu .tile{height:52vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;color:#fff}
+  .menu .tile .ico{font-size:16vh;line-height:1}
+  .menu .tile .lbl{font-size:4.6vh}
+  .menu .tile .sub{font-size:2.6vh;opacity:.9;font-weight:normal}
+  .t1{background:var(--c1)} .t2{background:var(--c2)} .t3{background:var(--c3)} .t4{background:var(--c4)}
+  .hint{text-align:center;font-size:2.6vh;opacity:.8;margin-top:2vh}
+
+  /* Grid huruf */
+  .grid{flex:1;display:grid;grid-template-columns:repeat(9,1fr);gap:2vh 1.4vw;align-content:center}
+  .grid .tile{height:14vh;font-size:8vh}
+  .grid.syl{grid-template-columns:repeat(6,1fr)}
+  .grid.syl .tile{height:17vh;font-size:8vh}
+
+  /* Detail */
+  .detail{flex:1;display:flex;align-items:center;justify-content:center;gap:5vw}
+  .bigcard{background:var(--card);color:var(--ink);border-radius:5vh;width:44vw;height:62vh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1.4vh 0 rgba(0,0,0,.25)}
+  .bigletter{font-size:28vh;line-height:1;color:#e8504b}
+  .bigletter small{font-size:18vh;color:#2b7de9;margin-left:2vw}
+  .pic{font-size:22vh;line-height:1.1}
+  .word{font-size:9vh;letter-spacing:.06em;margin-top:1vh}
+  .word b{color:#e8504b}
+  .side{display:flex;flex-direction:column;gap:3vh}
+  .side .btn{width:22vw;font-size:4vh;padding:2.4vh 1vw}
+
+  /* Suku kata */
+  .sylrow{flex:1;display:flex;align-items:center;justify-content:center;gap:2.4vw}
+  .sylrow .tile{width:15vw;height:34vh;font-size:13vh}
+  .vowel{color:#e8504b}
+
+  /* Kata */
+  .parts{display:flex;gap:1.5vw;font-size:11vh;margin-top:1vh}
+  .parts span{padding:0 1vw;border-radius:2vh;transition:background .15s,color .15s}
+  .parts span.lit{background:var(--focus);color:var(--ink)}
+  .dash{opacity:.35}
+
+  /* Tebak */
+  .quiz{flex:1;display:flex;align-items:center;justify-content:center;gap:5vw}
+  .qpic{font-size:32vh;background:var(--card);border-radius:5vh;width:38vw;height:60vh;display:flex;align-items:center;justify-content:center;box-shadow:0 1.4vh 0 rgba(0,0,0,.25)}
+  .opts{display:flex;flex-direction:column;gap:3.4vh}
+  .opts .tile{width:36vw;height:15vh;font-size:8vh;letter-spacing:.08em}
+  .opts .tile.right{background:var(--ok);color:#fff}
+  .opts .tile.wrong{background:var(--bad);color:#fff;animation:shake .4s}
+  .question{text-align:center;font-size:4vh}
+  @keyframes shake{0%,100%{translate:0}25%{translate:-1.5vw}75%{translate:1.5vw}}
+
+  .toast{position:fixed;left:50%;top:50%;translate:-50% -50%;font-size:11vh;pointer-events:none;white-space:nowrap;
+    background:var(--ok);padding:2vh 4vw;border-radius:6vh;font-weight:bold;
+    opacity:0;transition:opacity .2s, scale .2s;scale:.6;text-shadow:0 1vh 0 rgba(0,0,0,.3)}
+  .toast.show{opacity:1;scale:1}
+</style>
+</head>
+<body>
+
+<!-- BERANDA -->
+<section class="screen active" id="home">
+  <header><h1>📖 Ayo Membaca!</h1><div class="stars">⭐ <span class="starCount">0</span></div></header>
+  <div class="menu">
+    <button class="tile t1 nav" data-go="letters"><span class="ico">🔤</span><span class="lbl">Huruf</span><span class="sub">A sampai Z</span></button>
+    <button class="tile t2 nav" data-go="syllables"><span class="ico">🧩</span><span class="lbl">Suku Kata</span><span class="sub">ba bi bu be bo</span></button>
+    <button class="tile t3 nav" data-go="words"><span class="ico">📚</span><span class="lbl">Membaca Kata</span><span class="sub">bu – ku</span></button>
+    <button class="tile t4 nav" data-go="quiz"><span class="ico">🎮</span><span class="lbl">Main Tebak</span><span class="sub">kumpulkan bintang</span></button>
+  </div>
+  <p class="hint">Gunakan tombol panah di remote, lalu tekan OK</p>
+</section>
+
+<!-- DAFTAR HURUF -->
+<section class="screen" id="letters">
+  <header><button class="btn back nav" data-back>⬅ Kembali</button><h1>Huruf</h1></header>
+  <div class="grid" id="letterGrid"></div>
+</section>
+
+<!-- DETAIL HURUF -->
+<section class="screen" id="letter">
+  <header><button class="btn back nav" data-back>⬅ Kembali</button><h1>Huruf</h1></header>
+  <div class="detail">
+    <div class="bigcard"><div class="bigletter" id="lBig"></div></div>
+    <div class="bigcard"><div class="pic" id="lPic"></div><div class="word" id="lWord"></div></div>
+    <div class="side">
+      <button class="btn nav" id="lSay">🔊 Dengar</button>
+      <button class="btn nav" id="lPrev">◀ Sebelum</button>
+      <button class="btn nav" id="lNext">Berikut ▶</button>
+    </div>
+  </div>
+</section>
+
+<!-- DAFTAR SUKU KATA -->
+<section class="screen" id="syllables">
+  <header><button class="btn back nav" data-back>⬅ Kembali</button><h1>Pilih Huruf</h1></header>
+  <div class="grid syl" id="consGrid"></div>
+</section>
+
+<!-- DETAIL SUKU KATA -->
+<section class="screen" id="syllable">
+  <header><button class="btn back nav" data-back>⬅ Kembali</button><h1 id="sTitle">Suku Kata</h1></header>
+  <div class="sylrow" id="sylRow"></div>
+  <div style="display:flex;justify-content:center;gap:3vw;margin-bottom:3vh">
+    <button class="btn nav" id="sPrev">◀ Sebelum</button>
+    <button class="btn nav" id="sAll">🔊 Baca Semua</button>
+    <button class="btn nav" id="sNext">Berikut ▶</button>
+  </div>
+</section>
+
+<!-- MEMBACA KATA -->
+<section class="screen" id="words">
+  <header><button class="btn back nav" data-back>⬅ Kembali</button><h1>Membaca Kata</h1><div class="stars" id="wCount"></div></header>
+  <div class="detail">
+    <div class="bigcard"><div class="pic" id="wPic"></div></div>
+    <div class="bigcard"><div class="parts" id="wParts"></div><div class="word" id="wWhole" style="font-size:7vh;opacity:.0"></div></div>
+    <div class="side">
+      <button class="btn nav" id="wSay">🔊 Eja</button>
+      <button class="btn nav" id="wPrev">◀ Sebelum</button>
+      <button class="btn nav" id="wNext">Berikut ▶</button>
+    </div>
+  </div>
+</section>
+
+<!-- TEBAK -->
+<section class="screen" id="quiz">
+  <header><button class="btn back nav" data-back>⬅ Kembali</button><h1>Main Tebak</h1><div class="stars">⭐ <span class="starCount">0</span></div></header>
+  <p class="question">Gambar apa ini? Pilih tulisan yang benar!</p>
+  <div class="quiz">
+    <div class="qpic" id="qPic"></div>
+    <div class="opts" id="qOpts"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= DATA ================= */
+const LETTERS = [
+  ["A","Apel","🍎"],["B","Bola","⚽"],["C","Cicak","🦎"],["D","Domba","🐑"],["E","Elang","🦅"],
+  ["F","Foto","📷"],["G","Gajah","🐘"],["H","Harimau","🐯"],["I","Ikan","🐟"],["J","Jeruk","🍊"],
+  ["K","Kucing","🐱"],["L","Lebah","🐝"],["M","Mobil","🚗"],["N","Nanas","🍍"],["O","Ombak","🌊"],
+  ["P","Pisang","🍌"],["Q","Quran","📖"],["R","Rumah","🏠"],["S","Sapi","🐄"],["T","Topi","🧢"],
+  ["U","Ular","🐍"],["V","Vas","🏺"],["W","Wortel","🥕"],["X","Xilofon","🎼"],["Y","Yoyo","🪀"],["Z","Zebra","🦓"]
+];
+const CONSONANTS = ["b","c","d","f","g","h","j","k","l","m","n","p","r","s","t","w","y","z"];
+const VOWELS = ["a","i","u","e","o"];
+// Kata disusun dari yang paling mudah (suku kata terbuka) ke yang lebih sulit
+const WORDS = [
+  ["bu-ku","📚"],["bo-la","⚽"],["ma-ma","👩"],["pa-pa","👨"],["su-su","🥛"],["ku-da","🐴"],
+  ["sa-pi","🐄"],["ro-ti","🍞"],["to-pi","🧢"],["ka-ki","🦶"],["gi-gi","🦷"],["na-si","🍚"],
+  ["ma-du","🍯"],["ru-sa","🦌"],["ko-pi","☕"],["ku-e","🍰"],["sa-tu","1️⃣"],["du-a","2️⃣"],
+  ["i-kan","🐟"],["a-yam","🐔"],["bu-lan","🌙"],["po-hon","🌳"],["ru-mah","🏠"],["mo-bil","🚗"],
+  ["bu-nga","🌸"],["ku-cing","🐱"],["pi-sang","🍌"],["je-ruk","🍊"],["be-bek","🦆"],["to-mat","🍅"],
+  ["se-mut","🐜"],["na-nas","🍍"],["hu-jan","🌧️"],["bin-tang","⭐"],["se-pe-da","🚲"],["se-pa-tu","👟"],
+  ["ke-lin-ci","🐰"],["ma-ta-ha-ri","☀️"],["ku-pu-ku-pu","🦋"]
+];
+const PRAISE = ["Hebat!","Pintar!","Bagus sekali!","Wah, benar!","Keren!"];
+
+/* ================= SUARA ================= */
+function speak(text){
+  try{
+    if(window.AndroidTTS && AndroidTTS.speak){ AndroidTTS.speak(text); return; }
+    if("speechSynthesis" in window){
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "id-ID"; u.rate = .85; u.pitch = 1.1;
+      const v = speechSynthesis.getVoices().find(v=>/^(id|in)[-_]/i.test(v.lang));
+      if(v) u.voice = v;
+      speechSynthesis.speak(u);
+    }
+  }catch(e){}
+}
+let timers=[];
+function later(fn,ms){ timers.push(setTimeout(fn,ms)); }
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
+
+/* ================= BINTANG ================= */
+let stars = 0;
+try{ stars = parseInt(localStorage.getItem("stars")||"0",10)||0; }catch(e){}
+function showStars(){ document.querySelectorAll(".starCount").forEach(s=>s.textContent=stars); }
+function addStar(){ stars++; try{localStorage.setItem("stars",stars);}catch(e){} showStars(); }
+showStars();
+
+function toast(t){
+  const el = document.getElementById("toast");
+  el.textContent=t; el.classList.add("show");
+  setTimeout(()=>el.classList.remove("show"),900);
+}
+
+/* ================= NAVIGASI LAYAR ================= */
+const stack = ["home"];
+const lastFocus = {};
+function current(){ return stack[stack.length-1]; }
+function show(id, push=true){
+  clearTimers();
+  if(push){ lastFocus[current()] = focused; stack.push(id); }
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id));
+  if(ENTER[id]) ENTER[id]();
+  const saved = !push && lastFocus[id] && document.body.contains(lastFocus[id]) ? lastFocus[id] : null;
+  setFocus(saved || defaultFocus(id));
+}
+function goBack(){
+  if(stack.length<=1) return false;
+  stack.pop(); show(current(), false); return true;
+}
+window.appBack = goBack;   // dipanggil tombol BACK di remote (Android)
+
+function defaultFocus(id){
+  const scr = document.getElementById(id);
+  return scr.querySelector("[data-first]") || scr.querySelector(".nav:not([data-back])") || scr.querySelector(".nav");
+}
+
+/* ================= FOKUS & REMOTE (D-PAD) ================= */
+let focused = null;
+function setFocus(el){
+  if(!el) return;
+  if(focused) focused.classList.remove("focused");
+  focused = el; el.classList.add("focused");
+  try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); }
+}
+function visibleNavs(){
+  return [...document.querySelectorAll(".screen.active .nav")].filter(e=>e.offsetParent!==null);
+}
+function move(dir){
+  const items = visibleNavs();
+  if(!focused || !items.includes(focused)){ setFocus(items[0]); return; }
+  const a = focused.getBoundingClientRect();
+  const ax=a.left+a.width/2, ay=a.top+a.height/2;
+  let best=null, bestScore=Infinity;
+  for(const el of items){
+    if(el===focused) continue;
+    const b=el.getBoundingClientRect();
+    const bx=b.left+b.width/2, by=b.top+b.height/2;
+    const dx=bx-ax, dy=by-ay;
+    let main, cross;
+    if(dir==="left"){ if(dx>=-1) continue; main=-dx; cross=Math.abs(dy); }
+    if(dir==="right"){ if(dx<=1) continue; main=dx; cross=Math.abs(dy); }
+    if(dir==="up"){ if(dy>=-1) continue; main=-dy; cross=Math.abs(dx); }
+    if(dir==="down"){ if(dy<=1) continue; main=dy; cross=Math.abs(dx); }
+    const score = main + cross*2.5;
+    if(score<bestScore){ bestScore=score; best=el; }
+  }
+  if(best) setFocus(best);
+}
+document.addEventListener("keydown", e=>{
+  const k = e.key, c = e.keyCode;
+  if(k==="ArrowLeft"||c===37){ move("left"); e.preventDefault(); }
+  else if(k==="ArrowRight"||c===39){ move("right"); e.preventDefault(); }
+  else if(k==="ArrowUp"||c===38){ move("up"); e.preventDefault(); }
+  else if(k==="ArrowDown"||c===40){ move("down"); e.preventDefault(); }
+  else if(k==="Enter"||k===" "||c===13||c===23){ if(focused) focused.click(); e.preventDefault(); }
+  else if(k==="Escape"||k==="Backspace"||k==="GoBack"||c===8||c===27){ goBack(); e.preventDefault(); }
+});
+// sentuhan / mouse (untuk HP atau mouse di TV): pindahkan fokus sebelum klik
+document.addEventListener("pointerdown", e=>{
+  const el = e.target.closest(".nav");
+  if(el){ e.preventDefault(); setFocus(el); }
+});
+
+/* tombol umum */
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));
+document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",goBack));
+
+/* ================= HURUF ================= */
+const letterGrid = document.getElementById("letterGrid");
+let li = 0;
+LETTERS.forEach((L,i)=>{
+  const b=document.createElement("button");
+  b.className="tile nav"; b.textContent=L[0]; if(i===0) b.dataset.first="";
+  b.onclick=()=>{ li=i; show("letter"); };
+  letterGrid.appendChild(b);
+});
+function renderLetter(){
+  const [L,w,p]=LETTERS[li];
+  document.getElementById("lBig").innerHTML = L+"<small>"+L.toLowerCase()+"</small>";
+  document.getElementById("lPic").textContent=p;
+  document.getElementById("lWord").innerHTML="<b>"+w[0]+"</b>"+w.slice(1).toLowerCase();
+  sayLetter();
+}
+function sayLetter(){ const [L,w]=LETTERS[li]; speak(L+". "+L+", "+w+"."); }
+document.getElementById("lSay").onclick=sayLetter;
+document.getElementById("lPrev").onclick=()=>{ li=(li-1+LETTERS.length)%LETTERS.length; renderLetter(); };
+document.getElementById("lNext").onclick=()=>{ li=(li+1)%LETTERS.length; renderLetter(); };
+
+/* ================= SUKU KATA ================= */
+const consGrid=document.getElementById("consGrid");
+let ci=0;
+CONSONANTS.forEach((c,i)=>{
+  const b=document.createElement("button");
+  b.className="tile nav"; b.innerHTML=c+'<span class="vowel">a</span>';
+  if(i===0) b.dataset.first="";
+  b.onclick=()=>{ ci=i; show("syllable"); };
+  consGrid.appendChild(b);
+});
+function renderSyl(){
+  const c=CONSONANTS[ci], row=document.getElementById("sylRow");
+  document.getElementById("sTitle").textContent="Suku Kata "+c.toUpperCase();
+  row.innerHTML="";
+  VOWELS.forEach((v,i)=>{
+    const b=document.createElement("button");
+    b.className="tile nav"; b.innerHTML=c+'<span class="vowel">'+v+'</span>';
+    if(i===0) b.dataset.first="";
+    b.onclick=()=>speak(c+v);
+    row.appendChild(b);
+  });
+}
+function readAllSyl(){
+  clearTimers();
+  const c=CONSONANTS[ci], tiles=[...document.querySelectorAll("#sylRow .tile")];
+  VOWELS.forEach((v,i)=>later(()=>{ setFocus(tiles[i]); speak(c+v); }, i*1100));
+}
+document.getElementById("sAll").onclick=readAllSyl;
+document.getElementById("sPrev").onclick=()=>{ ci=(ci-1+CONSONANTS.length)%CONSONANTS.length; renderSyl(); };
+document.getElementById("sNext").onclick=()=>{ ci=(ci+1)%CONSONANTS.length; renderSyl(); };
+
+/* ================= MEMBACA KATA ================= */
+let wi=0;
+function renderWord(){
+  clearTimers();
+  const [w,p]=WORDS[wi], parts=w.split("-");
+  document.getElementById("wPic").textContent=p;
+  document.getElementById("wCount").textContent=(wi+1)+" / "+WORDS.length;
+  document.getElementById("wParts").innerHTML = parts.map((s,i)=>(i?'<span class="dash">-</span>':'')+'<span class="s">'+s+'</span>').join("");
+  const whole=document.getElementById("wWhole"); whole.textContent=parts.join(""); whole.style.opacity=0;
+  later(spellWord,400);
+}
+function spellWord(){
+  clearTimers();
+  const parts=WORDS[wi][0].split("-"), spans=[...document.querySelectorAll("#wParts .s")];
+  const whole=document.getElementById("wWhole"); whole.style.opacity=0;
+  spans.forEach(s=>s.classList.remove("lit"));
+  parts.forEach((s,i)=>later(()=>{
+    spans.forEach(x=>x.classList.remove("lit")); spans[i].classList.add("lit"); speak(s);
+  }, i*1100));
+  later(()=>{
+    spans.forEach(x=>x.classList.add("lit")); whole.style.opacity=1; speak(parts.join(""));
+  }, parts.length*1100+200);
+}
+document.getElementById("wSay").onclick=spellWord;
+document.getElementById("wPrev").onclick=()=>{ wi=(wi-1+WORDS.length)%WORDS.length; renderWord(); };
+document.getElementById("wNext").onclick=()=>{ wi=(wi+1)%WORDS.length; renderWord(); };
+
+/* ================= TEBAK ================= */
+let answer=null, locked=false;
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function newQuestion(){
+  clearTimers(); locked=false;
+  const pool=shuffle([...WORDS]).slice(0,3);
+  answer=pool[0];
+  document.getElementById("qPic").textContent=answer[1];
+  const opts=document.getElementById("qOpts"); opts.innerHTML="";
+  shuffle(pool).forEach((wd,i)=>{
+    const b=document.createElement("button");
+    b.className="tile nav"; b.textContent=wd[0].replace(/-/g,"");
+    if(i===0) b.dataset.first="";
+    b.onclick=()=>pick(b,wd);
+    opts.appendChild(b);
+  });
+  setFocus(opts.querySelector(".tile"));
+  speak("Gambar apa ini?");
+}
+function pick(btn,wd){
+  if(locked) return;
+  const word=wd[0].replace(/-/g,"");
+  if(wd===answer){
+    locked=true; btn.classList.add("right"); addStar();
+    const p=PRAISE[Math.floor(Math.random()*PRAISE.length)];
+    toast("⭐ "+p); speak(p+" Ini "+word+".");
+    later(newQuestion,2400);
+  }else{
+    btn.classList.remove("wrong"); void btn.offsetWidth; btn.classList.add("wrong");
+    speak("Ini "+word+". Coba lagi ya!");
+  }
+}
+
+/* ================= SAAT MASUK LAYAR ================= */
+const ENTER = {
+  home: ()=>{ showStars(); },
+  letter: renderLetter,
+  syllable: renderSyl,
+  words: renderWord,
+  quiz: newQuestion,
+};
+
+/* mulai */
+if("speechSynthesis" in window) speechSynthesis.onvoiceschanged=()=>{};
+setFocus(defaultFocus("home"));
+later(()=>speak("Ayo membaca!"),800);
+</script>
+</body>
+</html>
